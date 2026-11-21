@@ -243,6 +243,7 @@ export default function Sandbox() {
           Made by <span>ARA</span>
         </div>
         <div className="top-actions">
+          <a className="btn" href="https://aramakes.github.io/ara-games/" title="Back to ARA Games">← ARA Games</a>
           <button className={`btn play ${paused ? 'is-paused' : ''}`} onClick={() => setPaused((v) => !v)}>
             {paused ? '▶ Play' : '❚❚ Pause'}
           </button>
