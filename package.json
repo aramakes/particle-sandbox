@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "test": "node --import tsx --test sim/elements.test.ts sim/world.test.ts",
     "test:smoke": "tsx sim/smoke.ts"
   },
   "dependencies": {

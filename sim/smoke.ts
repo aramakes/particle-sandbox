@@ -3,7 +3,7 @@ import { World } from './world';
 import {
   EMPTY, WALL, WOOD, METAL, STONE, GLASS, ICE, WATER, OIL, ACID, STEAM, SAND, PLANT, SEED,
   FIRE, C4, SPARK, LAVA, SMOKE, BUILDING, WINDOW, ROAD, WIRE, GENERATOR, DRYPLANT,
-  KIND, K_LIQUID, K_GAS, K_ENERGY, K_POWDER,
+  KIND, K_LIQUID, K_GAS, K_ENERGY, K_POWDER, NUM_TYPES,
 } from './elements';
 import { generateCity, stampBuilding } from './structures';
 
@@ -224,7 +224,7 @@ check('city: generator placed', gens >= 20, `generators=${gens}`);
     // every cell must be a valid type
     for (let i = 0; i < 4; i++) {
       const ti = world.type[(f * 7919 + i * 31) % world.size];
-      if (ti >= 29) ok = false;
+      if (ti >= NUM_TYPES) ok = false; // was 29, which wrongly counted Autumn Leaves (29) as invalid
     }
   }
   check('stability: 600 more frames, no invalid cells', ok, `maxParticles=${maxParticles} rigid=${world.rigidCount}`);

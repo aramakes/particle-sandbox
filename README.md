@@ -29,11 +29,12 @@ Needs Node.js 20 or later.
 ```
 npm install
 npm run dev          # play it at the address Next.js prints
-npm run test:smoke   # the headless simulation test
+npm test             # unit tests: the element tables and the simulation's behaviour
+npm run test:smoke   # the headless smoke test: a whole city, weather and disasters
 npm run build        # a static site in out/, served under /particle-sandbox/
 ```
 
-Every push to `main` runs the smoke test, builds the site and publishes it to GitHub Pages
+Every push to `main` runs both kinds of test, builds the site and publishes it to GitHub Pages
 ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)).
 
 ## What's where
@@ -46,6 +47,7 @@ Every push to `main` runs the smoke test, builds the site and publishes it to Gi
 | `sim/elements.ts` | Each element's id, behaviour and colours |
 | `sim/render.ts` | Drawing the world, with glow for fire and lava |
 | `sim/structures.ts` | Buildings and city generation |
+| `sim/*.test.ts` | Unit tests (`npm test`): every brush, the element tables, painting and erasing, and how elements move, burn and mix |
 | `sim/smoke.ts` | The headless test: builds a city, then checks the main elements, weather and disasters behave |
 
 ## Rules
