@@ -1,0 +1,54 @@
+# Particle Sandbox
+
+A falling-sand game: paint sand, water, fire and walls, and watch them mix, burn, flow and grow.
+
+**Play:** https://aramakes.github.io/particle-sandbox/ · **Watch:** [the ARA Makes video about it](https://youtu.be/w5TX0Nu4XVQ)
+
+It's one of the [ARA Games](https://aramakes.github.io/ara-games/): it began on a page of Ara's notebook, and on ARA
+Makes she checks whether the game matches it. The "← ARA Games" button in the top bar goes back to the hub.
+
+## What's in it
+
+- **Elements to paint:** sand, water, oil, acid, lava, fire, sparks, steam, ice, stone, glass, metal, wood, walls,
+  plants, seeds, autumn leaves, C4, roads, wires and generators. Wind is a brush too: it pushes everything along.
+- **Weather:** rain, wind in either direction, and a heatwave.
+- **Natural disasters:** earthquakes, floods and volcanic eruptions.
+- **Cities:** a whole city of buildings, roads and power lines, to flood, burn or shake.
+
+| Key | Does |
+|---|---|
+| Space | Pause and carry on |
+| `E` | Switch between painting and erasing |
+| `[` and `]` | Smaller and bigger brush |
+| `.` | One step at a time while paused |
+
+## Run it
+
+Needs Node.js 20 or later.
+
+```
+npm install
+npm run dev          # play it at the address Next.js prints
+npm run test:smoke   # the headless simulation test
+npm run build        # a static site in out/, served under /particle-sandbox/
+```
+
+Every push to `main` runs the smoke test, builds the site and publishes it to GitHub Pages
+([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)).
+
+## What's where
+
+| Path | What it is |
+|---|---|
+| `app/` | The Next.js page and global styles |
+| `components/Sandbox.tsx` | The game screen: the canvas, tool bar, weather, disasters and keys |
+| `sim/world.ts` | The simulation: every cell's movement, heat, burning, mixing and growth |
+| `sim/elements.ts` | Each element's id, behaviour and colours |
+| `sim/render.ts` | Drawing the world, with glow for fire and lava |
+| `sim/structures.ts` | Buildings and city generation |
+| `sim/smoke.ts` | The headless test: builds a city, then checks the main elements, weather and disasters behave |
+
+## Rules
+
+- "Ara" only: no full names, school or home anywhere in the code, the site or the commits.
+- The games are for children: no ads, no purchases and no accounts.
