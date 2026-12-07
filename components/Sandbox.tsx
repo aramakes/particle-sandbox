@@ -35,6 +35,7 @@ export default function Sandbox() {
   const [paused, setPaused] = useState(false);
   const [eraseFilter, setEraseFilter] = useState(-1);
   const [rain, setRain] = useState(false);
+  const [snow, setSnow] = useState(false);
   const [wind, setWind] = useState(false);
   const [windStrength, setWindStrength] = useState(0.6);
   const [heatwave, setHeatwave] = useState(false);
@@ -49,10 +50,11 @@ export default function Sandbox() {
   useEffect(() => {
     const w = worldRef.current!;
     w.rain = rain;
+    w.snow = snow;
     w.windOn = wind;
     w.windStrength = windStrength;
     w.heatwave = heatwave;
-  }, [rain, wind, windStrength, heatwave]);
+  }, [rain, snow, wind, windStrength, heatwave]);
 
   // main loop
   useEffect(() => {
@@ -208,7 +210,7 @@ export default function Sandbox() {
   }, []);
 
   const world = worldRef.current!;
-  const weatherList = [rain && 'Rain', wind && `Wind ${windStrength >= 0 ? '→' : '←'}`, heatwave && 'Heatwave'].filter(
+  const weatherList = [rain && 'Rain', snow && 'Snowfall', wind && `Wind ${windStrength >= 0 ? '→' : '←'}`, heatwave && 'Heatwave'].filter(
     Boolean,
   ) as string[];
   const disasters = [
@@ -354,6 +356,7 @@ export default function Sandbox() {
           <section className="group">
             <h2>Weather</h2>
             <Toggle label="Rain" icon="☂" on={rain} onChange={setRain} />
+            <Toggle label="Snowfall" icon="❄" on={snow} onChange={setSnow} />
             <Toggle label="Wind" icon="≋" on={wind} onChange={setWind} />
             {wind && (
               <label className="slider">

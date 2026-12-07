@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  NUM_TYPES, EMPTY, WIND, WATER, OIL, ACID, LAVA, SAND, METAL, WIRE, WOOD, ICE, GLASS,
+  NUM_TYPES, EMPTY, WIND, WATER, OIL, ACID, LAVA, SAND, METAL, WIRE, WOOD, ICE, GLASS, SNOW,
   KIND, DENSITY, CONDUCTIVE, FLOATS, FRAGILE, FLAMMABLE, K_NONE, K_LIQUID, K_POWDER,
   ELEMENT_GROUPS, ELEMENT_NAMES,
 } from './elements';
@@ -37,6 +37,13 @@ test('liquids layer by density: oil floats on water, acid sinks under it, lava u
 test('sand is a powder heavier than any liquid, so it sinks through them', () => {
   assert.equal(KIND[SAND], K_POWDER);
   for (const t of [WATER, OIL, ACID, LAVA]) assert.ok(DENSITY[SAND] > DENSITY[t]);
+});
+
+test('snow is a light powder that floats on water and does not burn', () => {
+  assert.equal(KIND[SNOW], K_POWDER);
+  assert.ok(DENSITY[SNOW] < DENSITY[WATER], 'snow should float on water');
+  assert.ok(DENSITY[SNOW] > DENSITY[OIL], 'snow should sink through oil');
+  assert.equal(FLAMMABLE[SNOW], 0);
 });
 
 test('electricity, floating, shattering and burning go to the right materials', () => {

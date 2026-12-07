@@ -250,6 +250,10 @@ export class Renderer {
       ctx.fillStyle = 'rgba(80,120,200,0.05)';
       ctx.fillRect(0, 0, cw, chh);
     }
+    if (world.snow) {
+      ctx.fillStyle = 'rgba(215,230,255,0.05)';
+      ctx.fillRect(0, 0, cw, chh);
+    }
 
     if (world.vent) {
       const vx = (world.vent.x + 0.5) * sx;
