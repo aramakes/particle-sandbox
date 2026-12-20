@@ -53,8 +53,70 @@ function randomDirection(rng: () => number): [number, number, number] {
   return [sinPhi * Math.cos(theta), Math.cos(phi), sinPhi * Math.sin(theta)];
 }
 
+export const RESPAWN_MIN_LIFETIME = 0.1;
+
+export const RESPAWN_SEED_PRIMES = {
+  index: 73856093,
+  frame: 19349663,
+  channel: 83492791,
+} as const;
+
+export const RESPAWN_CHANNELS = {
+  posX: 0,
+  posY: 1,
+  posZ: 2,
+  velX: 3,
+  velY: 4,
+  velZ: 5,
+  lifetime: 6,
+} as const;
+
+export function clampParticleCount(count: number, maxCount: number): number {
+  if (!Number.isFinite(count) || maxCount <= 0) return 0;
+  return Math.max(0, Math.min(Math.floor(count), Math.floor(maxCount)));
+}
+
+export function respawnSeed(index: number, frame: number, channel: number): number {
+  return (
+    (Math.imul(index >>> 0, RESPAWN_SEED_PRIMES.index) +
+      Math.imul(frame >>> 0, RESPAWN_SEED_PRIMES.frame) +
+      Math.imul(channel >>> 0, RESPAWN_SEED_PRIMES.channel)) >>>
+    0
+  );
+}
+
+// Mirrors Three.js TSL's built-in PCG hash() (pcg-random.org) bit-for-bit in uint32 arithmetic.
+export function pcgHash(seed: number): number {
+  const u = seed >>> 0;
+  const state = (Math.imul(u, 747796405) + 2891336453) >>> 0;
+  const shift = ((state >>> 28) + 4) >>> 0;
+  const word = Math.imul(((state >>> shift) ^ state) >>> 0, 277803737) >>> 0;
+  const result = ((word >>> 22) ^ word) >>> 0;
+  return result / 4294967296;
+}
+
+export function respawnRng(index: number, frame: number, channel: number): number {
+  return pcgHash(respawnSeed(index, frame, channel));
+}
+
 export function respawnLifetime(rngValue: number, config: EmitterConfig): number {
-  return Math.max(0.1, config.baseLifetime + (rngValue * 2 - 1) * config.lifetimeVariance);
+  return Math.max(RESPAWN_MIN_LIFETIME, config.baseLifetime + (rngValue * 2 - 1) * config.lifetimeVariance);
+}
+
+export function respawnParticle(index: number, frame: number, config: EmitterConfig): SpawnState {
+  const rx = respawnRng(index, frame, RESPAWN_CHANNELS.posX);
+  const ry = respawnRng(index, frame, RESPAWN_CHANNELS.posY);
+  const rz = respawnRng(index, frame, RESPAWN_CHANNELS.posZ);
+  const vx = respawnRng(index, frame, RESPAWN_CHANNELS.velX);
+  const vy = respawnRng(index, frame, RESPAWN_CHANNELS.velY);
+  const vz = respawnRng(index, frame, RESPAWN_CHANNELS.velZ);
+  const rl = respawnRng(index, frame, RESPAWN_CHANNELS.lifetime);
+  const diameter = config.spawnRadius * 2;
+  return {
+    pos: [(rx - 0.5) * diameter, (ry - 0.5) * diameter, (rz - 0.5) * diameter],
+    vel: [(vx - 0.5) * config.speed, (vy - 0.5) * config.speed, (vz - 0.5) * config.speed],
+    lifetime: respawnLifetime(rl, config),
+  };
 }
 
 export function spawnParticle(index: number, config: EmitterConfig): SpawnState {
