@@ -53,13 +53,17 @@ function randomDirection(rng: () => number): [number, number, number] {
   return [sinPhi * Math.cos(theta), Math.cos(phi), sinPhi * Math.sin(theta)];
 }
 
+export function respawnLifetime(rngValue: number, config: EmitterConfig): number {
+  return Math.max(0.1, config.baseLifetime + (rngValue * 2 - 1) * config.lifetimeVariance);
+}
+
 export function spawnParticle(index: number, config: EmitterConfig): SpawnState {
   const rng = mulberry32(config.seed + index * 7919);
   const pos = randomInSphere(rng, config.spawnRadius);
   const dir = randomDirection(rng);
   const speed = config.speed * (0.5 + rng() * 0.5);
   const vel: [number, number, number] = [dir[0] * speed, dir[1] * speed, dir[2] * speed];
-  const lifetime = Math.max(0.1, config.baseLifetime + (rng() * 2 - 1) * config.lifetimeVariance);
+  const lifetime = respawnLifetime(rng(), config);
   return { pos, vel, lifetime };
 }
 

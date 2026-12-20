@@ -26,7 +26,7 @@ export interface PlaygroundSettings {
 
 const MAX_PARTICLES = 10000;
 
-type Node = any;
+type TSLNode = any;
 type UniformF = { value: number };
 type UniformC = { value: THREE.Color };
 
@@ -35,10 +35,10 @@ export class PlaygroundRenderer {
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
   private points: THREE.Points | null = null;
-  private positions: Node;
-  private velocities: Node;
-  private ages: Node;
-  private lifetimes: Node;
+  private positions: TSLNode;
+  private velocities: TSLNode;
+  private ages: TSLNode;
+  private lifetimes: TSLNode;
   private modeUniform: UniformF;
   private timeUniform: UniformF;
   private paramsUniform: Record<string, UniformF>;
@@ -138,9 +138,10 @@ export class PlaygroundRenderer {
         const newAge = age.add(float(0.016));
 
         If(newAge.greaterThan(life), () => {
-          const rng = sin((i as any).add(time as any).mul(12.9898)).mul(43758.5453).fract();
-          const rng2 = sin((i as any).add(time as any).mul(78.233)).mul(43758.5453).fract();
-          const rng3 = sin((i as any).add(time as any).mul(37.719)).mul(43758.5453).fract();
+          const seed = i.mul(12.9898).add(78.233);
+          const rng = sin(seed).mul(43758.5453).fract();
+          const rng2 = sin(seed.add(37.719)).mul(43758.5453).fract();
+          const rng3 = sin(seed.add(11.135)).mul(43758.5453).fract();
           const newPos = vec3(rng.sub(0.5), rng2.sub(0.5), rng3.sub(0.5));
           const newVel = vec3(rng2.sub(0.5), rng3.sub(0.5), rng.sub(0.5)).mul(2.0);
           positions.element(i).assign(newPos);

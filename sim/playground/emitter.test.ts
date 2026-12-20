@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_EMITTER, spawnParticle, spawnAll, ageRatio, isAlive, type EmitterConfig } from './emitter';
+import { DEFAULT_EMITTER, spawnParticle, spawnAll, ageRatio, isAlive, respawnLifetime, type EmitterConfig } from './emitter';
 
 test('spawnParticle is deterministic for the same seed and index', () => {
   const a = spawnParticle(0, DEFAULT_EMITTER);
@@ -36,10 +36,17 @@ test('respawn lifetime formula stays within variance bounds', () => {
   const config: EmitterConfig = { ...DEFAULT_EMITTER, baseLifetime: 4.0, lifetimeVariance: 0.5 };
   for (let i = 0; i < 1000; i++) {
     const rng = (i * 0.618033988749895) % 1;
-    const lifetime = Math.max(0.1, config.baseLifetime + (rng * 2 - 1) * config.lifetimeVariance);
+    const lifetime = respawnLifetime(rng, config);
     assert.ok(lifetime >= 3.5 - 1e-6, `lifetime ${lifetime} below bound for rng=${rng}`);
     assert.ok(lifetime <= 4.5 + 1e-6, `lifetime ${lifetime} above bound for rng=${rng}`);
   }
+});
+
+test('respawnLifetime clamps to minimum 0.1', () => {
+  const config: EmitterConfig = { ...DEFAULT_EMITTER, baseLifetime: 0.2, lifetimeVariance: 0.5 };
+  assert.equal(respawnLifetime(0, config), 0.1);
+  assert.equal(respawnLifetime(0.5, config), 0.2);
+  assert.equal(respawnLifetime(1, config), 0.7);
 });
 
 test('spawnAll returns the requested count', () => {
