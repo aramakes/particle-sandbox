@@ -1,0 +1,17 @@
+# Particle Sandbox
+
+> Paint sand, water, fire, and walls in this free, ad-free 2D falling sand particle sandbox by ARA Games.
+
+## What You Do
+- Paint falling sand, water, fire, walls, and other elements on an interactive 2D grid and watch them mix and react in real time.
+- Runs directly in any modern desktop or mobile browser with no downloads, no accounts, and no ads.
+
+## Safety & Privacy
+- 100% free to play: no ads, no in-app purchases, and no tracking.
+- Part of the kid-safe ARA Games collection ("Ara" only; no personal data collected).
+
+## Links
+- Play: https://aramakes.github.io/particle-sandbox/
+- ARA Games Hub: https://aramakes.github.io/ara-games/
+- ARA Makes Video: https://youtu.be/w5TX0Nu4XVQ
+- YouTube Channel: https://www.youtube.com/@ARA_Makes
