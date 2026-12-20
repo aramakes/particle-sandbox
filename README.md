@@ -54,3 +54,4 @@ Every push to `main` runs both kinds of test, builds the site and publishes it t
 
 - "Ara" only: no full names, school or home anywhere in the code, the site or the commits.
 - The games are for children: no ads, no purchases and no accounts.
+- Analytics: uses cookie-free Cloudflare Web Analytics strictly for anonymous, aggregate traffic and performance metrics (page views, referrers, and Core Web Vitals) — no cookies, no cross-site tracking, no fingerprinting, and no personal data collected. Override the public site token at build time with `NEXT_PUBLIC_CF_BEACON_TOKEN` (or set it to an empty string to disable the beacon).

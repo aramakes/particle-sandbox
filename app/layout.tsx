@@ -89,7 +89,12 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: '#06080d' };
 
+// Public (non-secret) Cloudflare Web Analytics site token; override or set to "" via NEXT_PUBLIC_CF_BEACON_TOKEN.
+const DEFAULT_CF_BEACON_TOKEN = '504e2c02cff5484c8492e10f00df7e23';
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const cfBeaconToken = (process.env.NEXT_PUBLIC_CF_BEACON_TOKEN ?? DEFAULT_CF_BEACON_TOKEN).trim();
+
   return (
     <html lang="en">
       <head>
@@ -102,11 +107,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD).replace(/</g, '\\u003c') }}
         />
-        <script
-          defer
-          src="https://static.cloudflareinsights.com/beacon.min.js"
-          data-cf-beacon='{"token": "504e2c02cff5484c8492e10f00df7e23"}'
-        />
+        {cfBeaconToken ? (
+          <script
+            defer
+            src="https://static.cloudflareinsights.com/beacon.min.js"
+            data-cf-beacon={JSON.stringify({ token: cfBeaconToken })}
+          />
+        ) : null}
       </head>
       <body>{children}</body>
     </html>
