@@ -33,15 +33,16 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-function randomInSphere(rng: () => number, radius: number): [number, number, number] {
-  const u = rng();
-  const v = rng();
-  const w = rng();
+export function pointInSphere(u: number, v: number, w: number, radius: number): [number, number, number] {
   const theta = u * Math.PI * 2;
-  const phi = Math.acos(2 * v - 1);
-  const r = radius * Math.cbrt(w);
-  const sinPhi = Math.sin(phi);
-  return [r * sinPhi * Math.cos(theta), r * Math.cos(phi), r * sinPhi * Math.sin(theta)];
+  const cosPhi = Math.max(-1, Math.min(1, 2 * v - 1));
+  const sinPhi = Math.sqrt(1 - cosPhi * cosPhi);
+  const r = radius * Math.cbrt(Math.max(0, w));
+  return [r * sinPhi * Math.cos(theta), r * cosPhi, r * sinPhi * Math.sin(theta)];
+}
+
+function randomInSphere(rng: () => number, radius: number): [number, number, number] {
+  return pointInSphere(rng(), rng(), rng(), radius);
 }
 
 function randomDirection(rng: () => number): [number, number, number] {
@@ -111,9 +112,8 @@ export function respawnParticle(index: number, frame: number, config: EmitterCon
   const vy = respawnRng(index, frame, RESPAWN_CHANNELS.velY);
   const vz = respawnRng(index, frame, RESPAWN_CHANNELS.velZ);
   const rl = respawnRng(index, frame, RESPAWN_CHANNELS.lifetime);
-  const diameter = config.spawnRadius * 2;
   return {
-    pos: [(rx - 0.5) * diameter, (ry - 0.5) * diameter, (rz - 0.5) * diameter],
+    pos: pointInSphere(rx, ry, rz, config.spawnRadius),
     vel: [(vx - 0.5) * config.speed, (vy - 0.5) * config.speed, (vz - 0.5) * config.speed],
     lifetime: respawnLifetime(rl, config),
   };

@@ -11,6 +11,9 @@ const {
   uint,
   hash,
   sin,
+  cos,
+  sqrt,
+  cbrt,
   length,
   mix,
   clamp,
@@ -44,6 +47,12 @@ export interface ParticleComputeBuffers {
   lifetimes: StorageBufferNode<'float'>;
 }
 
+export interface ParticleRenderBuffers {
+  positions: StorageBufferNode<'vec3'>;
+  ages: StorageBufferNode<'float'>;
+  lifetimes: StorageBufferNode<'float'>;
+}
+
 export interface ParticleComputeUniforms {
   mode: UniformNode<'uint'>;
   time: UniformNode<'float'>;
@@ -71,6 +80,19 @@ export function createRespawnRngNode(
   return hash(seed);
 }
 
+export function createRespawnPosNode(
+  rx: THREE.Node<'float'>,
+  ry: THREE.Node<'float'>,
+  rz: THREE.Node<'float'>,
+  radius: THREE.Node<'float'>,
+): THREE.Node<'vec3'> {
+  const theta = rx.mul(float(Math.PI * 2));
+  const cosPhi = clamp(ry.mul(2.0).sub(1.0), -1.0, 1.0);
+  const sinPhi = sqrt(float(1.0).sub(cosPhi.mul(cosPhi)));
+  const r = radius.mul(cbrt(rz.max(0.0)));
+  return vec3(r.mul(sinPhi).mul(cos(theta)), r.mul(cosPhi), r.mul(sinPhi).mul(sin(theta)));
+}
+
 export function buildParticleCompute(
   buffers: ParticleComputeBuffers,
   uniforms: ParticleComputeUniforms,
@@ -78,7 +100,7 @@ export function buildParticleCompute(
 ): ComputeNode {
   const { positions, velocities, ages, lifetimes } = buffers;
   const { mode, time, frame, params: P, count, lifetime, lifetimeVariance } = uniforms;
-  const spawnDiameter = float(DEFAULT_EMITTER.spawnRadius * 2);
+  const spawnRadius = float(DEFAULT_EMITTER.spawnRadius);
   const spawnSpeed = float(DEFAULT_EMITTER.speed);
 
   const computeParticles = Fn(() => {
@@ -100,7 +122,7 @@ export function buildParticleCompute(
         const vy = createRespawnRngNode(i, frame, RESPAWN_CHANNELS.velY);
         const vz = createRespawnRngNode(i, frame, RESPAWN_CHANNELS.velZ);
         const rl = createRespawnRngNode(i, frame, RESPAWN_CHANNELS.lifetime);
-        const newPos = vec3(rx.sub(0.5), ry.sub(0.5), rz.sub(0.5)).mul(spawnDiameter);
+        const newPos = createRespawnPosNode(rx, ry, rz, spawnRadius);
         const newVel = vec3(vx.sub(0.5), vy.sub(0.5), vz.sub(0.5)).mul(spawnSpeed);
         positions.element(i).assign(newPos);
         velocities.element(i).assign(newVel);
@@ -172,11 +194,53 @@ export function buildParticleCompute(
   return computeParticles().compute(maxParticles);
 }
 
+export function buildParticleObject(
+  buffers: ParticleRenderBuffers,
+  rampUniforms: UniformNode<'color'>[],
+  count: number,
+  maxParticles: number = MAX_PARTICLES,
+): THREE.Sprite {
+  const { positions, ages, lifetimes } = buffers;
+
+  const colorAt = (t: THREE.Node<'float'>): THREE.Node<'vec3'> => {
+    if (rampUniforms.length === 0) return vec3(1.0, 1.0, 1.0);
+    let color: THREE.Node<'vec3'> = rampUniforms[0].rgb;
+    for (let i = 0; i < rampUniforms.length - 1; i++) {
+      const b = rampUniforms[i + 1];
+      const stopT = float(i / (rampUniforms.length - 1));
+      const nextT = float((i + 1) / (rampUniforms.length - 1));
+      const f = clamp(t.sub(stopT).div(nextT.sub(stopT)), 0.0, 1.0);
+      color = mix(color, b.rgb, f);
+    }
+    return color;
+  };
+
+  const material = new THREE.PointsNodeMaterial();
+  material.positionNode = positions.element(instanceIndex);
+  const ageRatio = clamp(
+    ages.element(instanceIndex).div(lifetimes.element(instanceIndex).max(RESPAWN_MIN_LIFETIME)),
+    0.0,
+    1.0,
+  );
+  material.colorNode = colorAt(ageRatio);
+  material.sizeNode = float(0.08);
+  material.transparent = true;
+  material.depthWrite = false;
+  material.blending = THREE.AdditiveBlending;
+
+  // WebGPU renders THREE.Points with instanceCount=1 (leaving instance_index=0) and 1px size.
+  // THREE.Sprite with count uses instanced quads so instanceIndex and sizeNode both work.
+  const particles = new THREE.Sprite(material);
+  particles.count = clampParticleCount(count, maxParticles);
+  particles.frustumCulled = false;
+  return particles;
+}
+
 export class PlaygroundRenderer {
   private renderer: THREE.WebGPURenderer;
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
-  private points: THREE.Points | null = null;
+  private particles: THREE.Sprite | null = null;
   private positions: StorageBufferNode<'vec3'>;
   private velocities: StorageBufferNode<'vec3'>;
   private ages: StorageBufferNode<'float'>;
@@ -281,47 +345,22 @@ export class PlaygroundRenderer {
   }
 
   private setupRender() {
-    const positions = this.positions;
-    const ages = this.ages;
-    const lifetimes = this.lifetimes;
-    const rampUniforms = this.rampUniforms;
-
-    const colorAt = (t: THREE.Node<'float'>): THREE.Node<'vec3'> => {
-      if (rampUniforms.length === 0) return vec3(1.0, 1.0, 1.0);
-      let color: THREE.Node<'vec3'> = rampUniforms[0].rgb;
-      for (let i = 0; i < rampUniforms.length - 1; i++) {
-        const b = rampUniforms[i + 1];
-        const stopT = float(i / (rampUniforms.length - 1));
-        const nextT = float((i + 1) / (rampUniforms.length - 1));
-        const f = clamp(t.sub(stopT).div(nextT.sub(stopT)), 0.0, 1.0);
-        color = mix(color, b.rgb, f);
-      }
-      return color;
-    };
-
-    const material = new THREE.PointsNodeMaterial();
-    material.positionNode = positions.element(instanceIndex);
-    const ageRatio = clamp(
-      ages.element(instanceIndex).div(lifetimes.element(instanceIndex).max(RESPAWN_MIN_LIFETIME)),
-      0.0,
-      1.0,
+    this.particles = buildParticleObject(
+      {
+        positions: this.positions,
+        ages: this.ages,
+        lifetimes: this.lifetimes,
+      },
+      this.rampUniforms,
+      this.countUniform.value,
+      MAX_PARTICLES,
     );
-    material.colorNode = colorAt(ageRatio);
-    material.sizeNode = float(0.08);
-    material.transparent = true;
-    material.depthWrite = false;
-    material.blending = THREE.AdditiveBlending;
-
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_PARTICLES * 3), 3));
-
-    this.points = new THREE.Points(geometry, material);
-    this.points.frustumCulled = false;
-    this.scene.add(this.points);
+    this.scene.add(this.particles);
   }
 
   setSettings(settings: PlaygroundSettings) {
     const params = resolveParams(settings.mode);
+    const count = clampParticleCount(settings.count, MAX_PARTICLES);
     this.paused = settings.paused;
     this.modeUniform.value = modeToIndex(settings.mode);
     this.paramsUniform.gravity.value = params.gravity;
@@ -333,7 +372,10 @@ export class PlaygroundRenderer {
     this.paramsUniform.flockSeparation.value = params.flockSeparation;
     this.paramsUniform.flockRadius.value = params.flockRadius;
     this.lifetimeUniform.value = settings.lifetime;
-    this.countUniform.value = clampParticleCount(settings.count, MAX_PARTICLES);
+    this.countUniform.value = count;
+    if (this.particles) {
+      this.particles.count = count;
+    }
 
     settings.ramp.forEach((s, i) => {
       if (this.rampUniforms[i]) {

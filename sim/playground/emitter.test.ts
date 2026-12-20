@@ -15,6 +15,7 @@ import {
   respawnRng,
   respawnLifetime,
   respawnParticle,
+  pointInSphere,
   type EmitterConfig,
 } from './emitter';
 
@@ -108,15 +109,65 @@ test('respawnParticle produces distinct states across particles and across frame
   assert.equal(new Set(particleAcrossFrames.map((p) => p.vel.join(','))).size, 16);
   assert.equal(new Set(particleAcrossFrames.map((p) => p.lifetime)).size, 16);
 
-  // Position, velocity, and lifetime channels are independent (not reused from one rng)
+  // All 7 respawn channels are distinct and respawnParticle uses them via pointInSphere / respawnLifetime
   for (let i = 0; i < 16; i++) {
+    const channelValues = Object.values(RESPAWN_CHANNELS).map((ch) => respawnRng(i, 10, ch));
+    assert.equal(new Set(channelValues).size, Object.keys(RESPAWN_CHANNELS).length);
+
     const p = frame10[i];
-    const normX = p.pos[0] / (config.spawnRadius * 2) + 0.5;
-    const normVz = p.vel[2] / config.speed + 0.5;
-    const normLife = (p.lifetime - (config.baseLifetime - config.lifetimeVariance)) / (2 * config.lifetimeVariance);
-    assert.notEqual(normX, normVz);
-    assert.notEqual(normX, normLife);
+    const expectedPos = pointInSphere(
+      respawnRng(i, 10, RESPAWN_CHANNELS.posX),
+      respawnRng(i, 10, RESPAWN_CHANNELS.posY),
+      respawnRng(i, 10, RESPAWN_CHANNELS.posZ),
+      config.spawnRadius,
+    );
+    assert.deepEqual(p.pos, expectedPos);
+    assert.equal(p.lifetime, respawnLifetime(respawnRng(i, 10, RESPAWN_CHANNELS.lifetime), config));
   }
+});
+
+test('pointInSphere matches spherical bounds, poles, and input clamping', () => {
+  assert.deepEqual(pointInSphere(0, 0.5, 0, 2.0), [0, 0, 0]);
+  const north = pointInSphere(0, 1, 1, 2.0);
+  const south = pointInSphere(0, 0, 1, 2.0);
+  assert.ok(Math.abs(north[0]) < 1e-12 && Math.abs(north[1] - 2.0) < 1e-12 && Math.abs(north[2]) < 1e-12);
+  assert.ok(Math.abs(south[0]) < 1e-12 && Math.abs(south[1] + 2.0) < 1e-12 && Math.abs(south[2]) < 1e-12);
+
+  // Out-of-range v/w inputs stay finite and clamped within radius
+  const clamped = pointInSphere(0.25, 1.5, -0.25, 1.5);
+  assert.ok(clamped.every(Number.isFinite));
+  assert.ok(Math.hypot(...clamped) <= 1.5 + 1e-12);
+
+  // Exact radial scaling r = radius * cbrt(w)
+  const sample = pointInSphere(0.37, 0.62, 0.125, 3.0);
+  assert.ok(Math.abs(Math.hypot(...sample) - 1.5) < 1e-12);
+});
+
+test('respawnParticle spawns uniformly inside a sphere (not a cube)', () => {
+  const config: EmitterConfig = { ...DEFAULT_EMITTER, spawnRadius: 0.75 };
+  let sumNormDist = 0;
+  const frames = [0, 1, 42, 0xfffffffe];
+  const perFrame = 500;
+  const total = frames.length * perFrame;
+
+  for (const frame of frames) {
+    for (let i = 0; i < perFrame; i++) {
+      const p = respawnParticle(i, frame, config);
+      const dist = Math.hypot(p.pos[0], p.pos[1], p.pos[2]);
+      assert.ok(
+        dist <= config.spawnRadius + 1e-6,
+        `respawned particle (${frame}, ${i}) at distance ${dist} exceeds sphere radius ${config.spawnRadius}`,
+      );
+      sumNormDist += dist / config.spawnRadius;
+    }
+  }
+
+  // Uniform sphere volume has E[r/R] = 3/4 = 0.75 (cube has ~0.96)
+  const meanNormDist = sumNormDist / total;
+  assert.ok(
+    meanNormDist > 0.70 && meanNormDist < 0.80,
+    `mean normalized respawn radius ${meanNormDist.toFixed(4)} deviates from uniform sphere 0.75`,
+  );
 });
 
 test('respawnParticle stays within configured bounds and handles edge configs', () => {
@@ -124,7 +175,8 @@ test('respawnParticle stays within configured bounds and handles edge configs', 
   for (const frame of [0, 1, 0xfffffffe, 0xffffffff]) {
     for (let i = 0; i < 50; i++) {
       const p = respawnParticle(i, frame, config);
-      for (const c of p.pos) assert.ok(c >= -0.5 && c < 0.5, `pos component ${c} out of range`);
+      const dist = Math.hypot(p.pos[0], p.pos[1], p.pos[2]);
+      assert.ok(dist <= config.spawnRadius + 1e-6, `pos distance ${dist} exceeds radius ${config.spawnRadius}`);
       for (const c of p.vel) assert.ok(c >= -1.0 && c < 1.0, `vel component ${c} out of range`);
       assert.ok(p.lifetime >= RESPAWN_MIN_LIFETIME && p.lifetime <= 0.7, `lifetime ${p.lifetime} out of range`);
     }
