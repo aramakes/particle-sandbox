@@ -6,13 +6,15 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --import tsx --test sim/elements.test.ts sim/world.test.ts && node --test tests/analytics-privacy.test.mjs",
+    "test": "node --import tsx --test sim/elements.test.ts sim/world.test.ts sim/playground/presets.test.ts sim/playground/ramp.test.ts sim/playground/emitter.test.ts && node --test tests/analytics-privacy.test.mjs",
     "test:smoke": "tsx sim/smoke.ts"
   },
   "dependencies": {
+    "@types/three": "^0.187.0",
     "next": "^15.1.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
