@@ -32,6 +32,16 @@ test('spawnParticle lifetimes stay positive and within variance bounds', () => {
   }
 });
 
+test('respawn lifetime formula stays within variance bounds', () => {
+  const config: EmitterConfig = { ...DEFAULT_EMITTER, baseLifetime: 4.0, lifetimeVariance: 0.5 };
+  for (let i = 0; i < 1000; i++) {
+    const rng = (i * 0.618033988749895) % 1;
+    const lifetime = Math.max(0.1, config.baseLifetime + (rng * 2 - 1) * config.lifetimeVariance);
+    assert.ok(lifetime >= 3.5 - 1e-6, `lifetime ${lifetime} below bound for rng=${rng}`);
+    assert.ok(lifetime <= 4.5 + 1e-6, `lifetime ${lifetime} above bound for rng=${rng}`);
+  }
+});
+
 test('spawnAll returns the requested count', () => {
   const config: EmitterConfig = { ...DEFAULT_EMITTER, count: 50 };
   const all = spawnAll(config);

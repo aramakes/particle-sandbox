@@ -124,7 +124,7 @@ export function modeAcceleration(
       cohesion = add(cohesion, d);
       alignment = add(alignment, n.vel);
       if (dist < params.flockRadius * 0.4) {
-        separation = sub(separation, scale(normalize(d), 1 / dist));
+        separation = sub(separation, normalize(d));
       }
     }
 

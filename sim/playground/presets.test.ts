@@ -72,6 +72,21 @@ test('flocking mode separates from close neighbors', () => {
   assert.ok(acc.x < 0, 'separation should push away from close neighbor');
 });
 
+test('flocking separation force is bounded regardless of neighbor distance', () => {
+  const params = resolveParams('flocking', { flockCohesion: 0, flockAlignment: 0, drag: 0 });
+  const self: ParticleState = { pos: { x: 0, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 0 } };
+
+  for (const dist of [0.001, 0.01, 0.1, 0.5]) {
+    const close: ParticleState = { pos: { x: dist, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 0 } };
+    const acc = modeAcceleration('flocking', self, [close], 0, params);
+    const mag = Math.sqrt(acc.x * acc.x + acc.y * acc.y + acc.z * acc.z);
+    assert.ok(
+      mag <= params.flockSeparation + 1e-6,
+      `separation magnitude ${mag} at dist ${dist} exceeds flockSeparation ${params.flockSeparation}`,
+    );
+  }
+});
+
 test('flocking ignores neighbors beyond the flock radius', () => {
   const params = resolveParams('flocking');
   const self: ParticleState = { pos: { x: 0, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 0 } };

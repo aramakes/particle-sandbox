@@ -124,6 +124,7 @@ export class PlaygroundRenderer {
     const P = this.paramsUniform;
     const count = this.countUniform;
     const lifetime = this.lifetimeUniform;
+    const lifetimeVariance = uniform(DEFAULT_EMITTER.lifetimeVariance) as unknown as UniformF;
 
     const computeParticles = Fn(() => {
       const i: any = instanceIndex;
@@ -145,7 +146,9 @@ export class PlaygroundRenderer {
           positions.element(i).assign(newPos);
           velocities.element(i).assign(newVel);
           ages.element(i).assign(float(0));
-          lifetimes.element(i).assign((lifetime as any).mul(rng.add(0.5)).add(0.5));
+          lifetimes.element(i).assign(
+            (lifetime as any).add(rng.mul(2.0).sub(1.0).mul(lifetimeVariance as any)).max(0.1),
+          );
         }).Else(() => {
           const acc = vec3(0.0, 0.0, 0.0);
 
@@ -178,7 +181,7 @@ export class PlaygroundRenderer {
                 cohesion.addAssign(d);
                 alignment.addAssign(otherVel);
                 If(dist.lessThan((P.flockRadius as any).mul(0.4)), () => {
-                  separation.subAssign(d.normalize().div(dist));
+                  separation.subAssign(d.normalize());
                 });
               });
             }
