@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { World } from './world';
-import { ELEMENT_GROUPS, EMPTY, WALL, WATER, SAND, STEAM, FIRE, LAVA, WOOD, LEAF, SNOW, NUM_TYPES } from './elements';
+import { ELEMENT_GROUPS, EMPTY, WALL, WATER, SAND, STEAM, FIRE, SPARK, LAVA, WOOD, LEAF, SNOW, NUM_TYPES } from './elements';
 
 const count = (w: World, t: number) => { let n = 0; for (let i = 0; i < w.size; i++) if (w.type[i] === t) n++; return n; };
 const rows = (w: World, t: number) => { const r: number[] = []; for (let i = 0; i < w.size; i++) if (w.type[i] === t) r.push((i / w.w) | 0); return r; };
@@ -131,12 +131,36 @@ test('snow floats on water and is never lost', () => {
 
 test('fire melts snow into water', () => {
   const w = new World(30, 30);
+  for (let x = 8; x < 22; x++) w.place(x, 26, WALL);
   for (let y = 18; y < 26; y++) for (let x = 10; x < 20; x++) w.place(x, y, SNOW);
   const before = count(w, SNOW);
-  for (let k = 0; k < 6; k++) w.set(21 * 30 + 12 + k, FIRE); // fire embedded in the middle of the block
+  // Place fire along the top outer surface without overwriting any snow cell.
+  for (let x = 12; x < 18; x++) w.place(x, 17, FIRE);
+  assert.equal(count(w, SNOW), before, 'placing fire on the surface must not overwrite snow');
   run(w, 150);
   assert.ok(count(w, SNOW) < before, `fire should melt snow (${before} → ${count(w, SNOW)})`);
   assert.ok(count(w, WATER) + count(w, STEAM) > 0, 'melted snow becomes water');
+});
+
+test('fire on the side surface and sparks above melt snow on contact', () => {
+  const sideWorld = new World(30, 30);
+  for (let x = 8; x < 22; x++) sideWorld.place(x, 26, WALL);
+  for (let y = 18; y < 26; y++) for (let x = 10; x < 20; x++) sideWorld.place(x, y, SNOW);
+  const snowBefore = count(sideWorld, SNOW);
+  for (let y = 20; y < 26; y++) sideWorld.place(9, y, FIRE);
+  assert.equal(count(sideWorld, SNOW), snowBefore, 'side fire must not overwrite snow');
+  run(sideWorld, 150);
+  assert.ok(count(sideWorld, SNOW) < snowBefore, `side fire should melt snow (${snowBefore} → ${count(sideWorld, SNOW)})`);
+  assert.ok(count(sideWorld, WATER) + count(sideWorld, STEAM) > 0, 'side-melted snow becomes water');
+
+  const sparkWorld = new World(30, 30);
+  for (let x = 8; x < 22; x++) sparkWorld.place(x, 20, WALL);
+  for (let x = 10; x < 20; x++) sparkWorld.place(x, 19, SNOW);
+  for (let x = 10; x < 20; x++) sparkWorld.place(x, 18, SPARK);
+  assert.equal(count(sparkWorld, SNOW), 10, 'sparks must not overwrite snow');
+  run(sparkWorld, 40);
+  assert.ok(count(sparkWorld, SNOW) < 10, `sparks should melt snow (${count(sparkWorld, SNOW)} left)`);
+  assert.ok(count(sparkWorld, WATER) + count(sparkWorld, STEAM) > 0, 'spark-melted snow becomes water');
 });
 
 test('lava melts snow on contact', () => {
@@ -160,6 +184,77 @@ test('snowfall weather covers the ground in snow', () => {
   w.snow = true;
   run(w, 200);
   assert.ok(count(w, SNOW) > 50, `snowfall should pile up snow (only ${count(w, SNOW)})`);
+});
+
+test('snowfall and rain keep spawning when row 0 is occupied, and stop safely when full', () => {
+  const snowWorld = new World(40, 30);
+  for (let x = 0; x < snowWorld.w; x++) snowWorld.place(x, 0, WALL);
+  snowWorld.snow = true;
+  run(snowWorld, 200);
+  assert.equal(count(snowWorld, WALL), snowWorld.w, 'snowfall must not overwrite row 0 walls');
+  assert.ok(count(snowWorld, SNOW) > 50, `snowfall should still pile up snow below row 0 (only ${count(snowWorld, SNOW)})`);
+
+  const rainWorld = new World(40, 30);
+  for (let x = 0; x < rainWorld.w; x++) rainWorld.place(x, 0, WALL);
+  rainWorld.rain = true;
+  run(rainWorld, 200);
+  assert.equal(count(rainWorld, WALL), rainWorld.w, 'rain must not overwrite row 0 walls');
+  assert.ok(count(rainWorld, WATER) > 50, `rain should still accumulate water below row 0 (only ${count(rainWorld, WATER)})`);
+
+  const fullWorld = new World(10, 10);
+  fullWorld.type.fill(WALL);
+  fullWorld.snow = true;
+  fullWorld.rain = true;
+  assert.doesNotThrow(() => run(fullWorld, 10));
+  assert.equal(count(fullWorld, WALL), fullWorld.size, 'weather must not overwrite cells in a full world');
+});
+
+test('settleSnow and settleLeaf stay inside world bounds and still slip off valid ledges', () => {
+  // sim/world.ts captures Math.random at module load, so run enough trials
+  // to hit both dx = -1 and dx = +1 deterministically in practice.
+  const helpers = ['settleSnow', 'settleLeaf'] as const;
+  const elements = [SNOW, LEAF] as const;
+
+  for (let hIdx = 0; hIdx < helpers.length; hIdx++) {
+    const fnName = helpers[hIdx];
+    const elem = elements[hIdx];
+
+    const w = new World(5, 4);
+    const call = (x: number, i: number, b: number) =>
+      (w as unknown as Record<string, (x: number, i: number, b: number) => void>)[fnName](x, i, b);
+
+    // Bottom row (b >= size), left/right edges, and negative b must all be no-ops.
+    w.place(0, 3, elem);
+    w.place(2, 3, elem);
+    w.place(4, 3, elem);
+    w.place(0, 0, elem);
+    w.place(4, 0, elem);
+    const before = w.type.slice();
+
+    for (let trial = 0; trial < 400; trial++) {
+      call(0, 15, 20); // bottom-left, b >= size
+      call(2, 17, 22); // bottom-middle, b >= size
+      call(4, 19, 24); // bottom-right, b >= size
+      call(0, 0, -1); // negative b where b + 1 would wrongly hit index 0
+      call(4, 4, w.size); // b === size where b - 1 would wrongly wrap to size - 1
+    }
+    assert.deepEqual(w.type, before, `${fnName} must not mutate on out-of-bounds targets`);
+
+    // Valid ledge slip: particle on row 1 (cell 7) slips into (1, 2)=11 or (3, 2)=13.
+    const seenTargets = new Set<number>();
+    for (let trial = 0; trial < 400 && seenTargets.size < 2; trial++) {
+      const ledge = new World(5, 4);
+      ledge.place(2, 1, elem);
+      ledge.place(2, 2, WALL);
+      (ledge as unknown as Record<string, (x: number, i: number, b: number) => void>)[fnName](2, 7, 12);
+      if (ledge.type[7] === EMPTY) {
+        if (ledge.type[11] === elem) seenTargets.add(11);
+        else if (ledge.type[13] === elem) seenTargets.add(13);
+        else assert.fail(`${fnName} moved particle to unexpected cell`);
+      }
+    }
+    assert.deepEqual([...seenTargets].sort((a, b) => a - b), [11, 13], `${fnName} should slip both left and right off valid ledges`);
+  }
 });
 
 test('every brush, run together for a while, only ever leaves real elements behind', () => {

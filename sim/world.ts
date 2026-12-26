@@ -166,6 +166,7 @@ export class World {
 
   /** Can a particle of type t move into cell j (displacing what is there)? */
   private canEnter(t: number, j: number) {
+    if (j < 0 || j >= this.size) return false;
     const tj = this.type[j];
     if (tj === EMPTY) return true;
     const k = KIND[tj];
@@ -315,9 +316,7 @@ export class World {
 
   /** A landed leaf occasionally slips off a ledge so piles stay loose. */
   private settleLeaf(x: number, i: number, b: number) {
-    if (rnd() > 0.15) return;
-    const dx = rnd() < 0.5 ? -1 : 1;
-    if (x + dx >= 0 && x + dx < this.w && this.canEnter(LEAF, b + dx)) this.swap(i, b + dx);
+    this.settleDrift(x, i, b, LEAF, 0.15);
   }
 
   /** Snow drifts down slowly, swaying side to side, and melts near heat. */
@@ -367,9 +366,16 @@ export class World {
 
   /** A landed flake occasionally slips off a ledge so piles stay loose. */
   private settleSnow(x: number, i: number, b: number) {
-    if (rnd() > 0.1) return;
+    this.settleDrift(x, i, b, SNOW, 0.1);
+  }
+
+  private settleDrift(x: number, i: number, b: number, t: number, chance: number) {
+    if (rnd() > chance) return;
     const dx = rnd() < 0.5 ? -1 : 1;
-    if (x + dx >= 0 && x + dx < this.w && this.canEnter(SNOW, b + dx)) this.swap(i, b + dx);
+    const nx = x + dx;
+    const target = b + dx;
+    if (nx < 0 || nx >= this.w || b < 0 || b >= this.size || target < 0 || target >= this.size) return;
+    if (this.canEnter(t, target)) this.swap(i, target);
   }
 
   private trySprout(x: number, y: number, i: number) {
@@ -1136,21 +1142,23 @@ export class World {
 
   // ---------------------------------------------------------------- environment
 
+  private spawnWeather(t: number, count: number) {
+    const { w, h, type } = this;
+    for (let k = 0; k < count; k++) {
+      const x = (rnd() * w) | 0;
+      for (let y = 0; y < h; y++) {
+        const i = y * w + x;
+        if (type[i] === EMPTY) {
+          this.set(i, t);
+          break;
+        }
+      }
+    }
+  }
+
   private environment() {
-    const { w, type } = this;
-    if (this.rain) {
-      const n = 3;
-      for (let k = 0; k < n; k++) {
-        const x = (rnd() * w) | 0;
-        if (type[x] === EMPTY) this.set(x, WATER);
-      }
-    }
-    if (this.snow) {
-      for (let k = 0; k < 2; k++) {
-        const x = (rnd() * w) | 0;
-        if (type[x] === EMPTY) this.set(x, SNOW);
-      }
-    }
+    if (this.rain) this.spawnWeather(WATER, 3);
+    if (this.snow) this.spawnWeather(SNOW, 2);
     if (this.quakeTimer > 0) {
       this.quakeTimer--;
       this.quakeStep();
