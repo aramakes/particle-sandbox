@@ -9,9 +9,9 @@ Makes she checks whether the game matches it. The "← ARA Games" button in the 
 
 ## What's in it
 
-- **Elements to paint:** sand, water, oil, acid, lava, fire, sparks, steam, ice, stone, glass, metal, wood, walls,
-  plants, seeds, autumn leaves, C4, roads, wires and generators. Wind is a brush too: it pushes everything along.
-- **Weather:** rain, wind in either direction, and a heatwave.
+- **Elements to paint:** sand, water, oil, acid, lava, fire, sparks, steam, ice, snow, stone, glass, metal, wood,
+  walls, plants, seeds, autumn leaves, C4, roads, wires and generators. Wind is a brush too: it pushes everything along.
+- **Weather:** rain, snowfall, wind in either direction, and a heatwave.
 - **Natural disasters:** earthquakes, floods and volcanic eruptions.
 - **Cities:** a whole city of buildings, roads and power lines, to flood, burn or shake.
 

@@ -2,7 +2,7 @@
 import { World } from './world';
 import {
   EMPTY, WALL, WOOD, METAL, STONE, GLASS, ICE, WATER, OIL, ACID, STEAM, SAND, PLANT, SEED,
-  FIRE, C4, SPARK, LAVA, SMOKE, BUILDING, WINDOW, ROAD, WIRE, GENERATOR, DRYPLANT,
+  FIRE, C4, SPARK, LAVA, SMOKE, BUILDING, WINDOW, ROAD, WIRE, GENERATOR, DRYPLANT, SNOW,
   KIND, K_LIQUID, K_GAS, K_ENERGY, K_POWDER, NUM_TYPES,
 } from './elements';
 import { generateCity, stampBuilding } from './structures';
@@ -187,7 +187,15 @@ check('city: generator placed', gens >= 20, `generators=${gens}`);
   check('weather: heatwave dries plants', maxDry > 0, `maxDry=${maxDry}`);
 }
 
-// --- 14. earthquake damages city --------------------------------------------
+// --- 14. snowfall ----------------------------------------------------------------
+{
+  const w2 = new World(60, 40);
+  w2.snow = true;
+  for (let f = 0; f < 200; f++) w2.step();
+  check('weather: snowfall piles up snow', count(w2, SNOW) > 50, `snow=${count(w2, SNOW)}`);
+}
+
+// --- 15. earthquake damages city --------------------------------------------
 {
   world.triggerQuake();
   const before = count(world, BUILDING) + count(world, WINDOW);
@@ -197,14 +205,14 @@ check('city: generator placed', gens >= 20, `generators=${gens}`);
   check('disaster: quake damages structures', after < before, `before=${before} after=${after} rubble=${rubble}`);
 }
 
-// --- 15. flood raises water ----------------------------------------------------
+// --- 16. flood raises water ----------------------------------------------------
 {
   world.triggerFlood();
   for (let f = 0; f < 200; f++) world.step();
   check('disaster: flood adds water', count(world, WATER) > 50, `water=${count(world, WATER)}`);
 }
 
-// --- 16. eruption launches lava --------------------------------------------------
+// --- 17. eruption launches lava --------------------------------------------------
 {
   world.vent = { x: 80, y: 60 };
   world.triggerEruption();
@@ -212,7 +220,7 @@ check('city: generator placed', gens >= 20, `generators=${gens}`);
   check('disaster: eruption makes lava', count(world, LAVA) > 10, `lava=${count(world, LAVA)}`);
 }
 
-// --- 17. long-run stability: no crashes, bounded state ----------------------------
+// --- 18. long-run stability: no crashes, bounded state ----------------------------
 {
   let ok = true;
   let maxParticles = 0;
@@ -230,7 +238,7 @@ check('city: generator placed', gens >= 20, `generators=${gens}`);
   check('stability: 600 more frames, no invalid cells', ok, `maxParticles=${maxParticles} rigid=${world.rigidCount}`);
 }
 
-// --- 18. stamp building tool ------------------------------------------------------
+// --- 19. stamp building tool ------------------------------------------------------
 {
   const w2 = new World(60, 60);
   stampBuilding(w2, 30, 50, 12, 20);

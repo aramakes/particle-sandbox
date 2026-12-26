@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { World } from './world';
-import { ELEMENT_GROUPS, EMPTY, WALL, WATER, SAND, STEAM, FIRE, WOOD, LEAF, NUM_TYPES } from './elements';
+import { ELEMENT_GROUPS, EMPTY, WALL, WATER, SAND, STEAM, FIRE, LAVA, WOOD, LEAF, SNOW, NUM_TYPES } from './elements';
 
 const count = (w: World, t: number) => { let n = 0; for (let i = 0; i < w.size; i++) if (w.type[i] === t) n++; return n; };
 const rows = (w: World, t: number) => { const r: number[] = []; for (let i = 0; i < w.size; i++) if (w.type[i] === t) r.push((i / w.w) | 0); return r; };
@@ -110,6 +110,56 @@ test('autumn leaves drift down more slowly than sand', () => {
   for (let x = 35; x < 55; x++) w.place(x, 2, LEAF);
   run(w, 25);
   assert.ok(mean(rows(w, SAND)) > mean(rows(w, LEAF)) + 3, `sand row ${mean(rows(w, SAND))}, leaf row ${mean(rows(w, LEAF))}`);
+});
+
+test('snow drifts down more slowly than sand', () => {
+  const w = new World(60, 60);
+  for (let x = 5; x < 25; x++) w.place(x, 2, SAND);
+  for (let x = 35; x < 55; x++) w.place(x, 2, SNOW);
+  run(w, 25);
+  assert.ok(mean(rows(w, SAND)) > mean(rows(w, SNOW)) + 3, `sand row ${mean(rows(w, SAND))}, snow row ${mean(rows(w, SNOW))}`);
+});
+
+test('snow floats on water and is never lost', () => {
+  const w = new World(30, 30);
+  for (let y = 15; y < 30; y++) for (let x = 0; x < 30; x++) w.place(x, y, WATER);
+  for (let x = 5; x < 25; x++) w.place(x, 5, SNOW);
+  run(w, 200);
+  assert.equal(count(w, SNOW), 20, 'no snow is lost');
+  assert.ok(mean(rows(w, SNOW)) < mean(rows(w, WATER)), 'snow stays on top of the water');
+});
+
+test('fire melts snow into water', () => {
+  const w = new World(30, 30);
+  for (let y = 18; y < 26; y++) for (let x = 10; x < 20; x++) w.place(x, y, SNOW);
+  const before = count(w, SNOW);
+  for (let k = 0; k < 6; k++) w.set(21 * 30 + 12 + k, FIRE); // fire embedded in the middle of the block
+  run(w, 150);
+  assert.ok(count(w, SNOW) < before, `fire should melt snow (${before} → ${count(w, SNOW)})`);
+  assert.ok(count(w, WATER) + count(w, STEAM) > 0, 'melted snow becomes water');
+});
+
+test('lava melts snow on contact', () => {
+  const w = new World(30, 30);
+  for (let x = 10; x < 20; x++) w.place(x, 20, SNOW);
+  for (let x = 10; x < 20; x++) w.place(x, 18, LAVA);
+  run(w, 120);
+  assert.ok(count(w, SNOW) < 10, `lava should melt the snow (${count(w, SNOW)} left)`);
+});
+
+test('a heatwave melts snow', () => {
+  const w = new World(30, 30);
+  for (let x = 5; x < 25; x++) w.place(x, 25, SNOW);
+  w.heatwave = true;
+  run(w, 800);
+  assert.ok(count(w, SNOW) < 3, `a heatwave should melt the snow (${count(w, SNOW)} left)`);
+});
+
+test('snowfall weather covers the ground in snow', () => {
+  const w = new World(40, 30);
+  w.snow = true;
+  run(w, 200);
+  assert.ok(count(w, SNOW) > 50, `snowfall should pile up snow (only ${count(w, SNOW)})`);
 });
 
 test('every brush, run together for a while, only ever leaves real elements behind', () => {

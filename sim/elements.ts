@@ -30,7 +30,8 @@ export const WIRE = 26;
 export const GENERATOR = 27;
 export const DRYPLANT = 28;
 export const LEAF = 29;
-export const NUM_TYPES = 30;
+export const SNOW = 30;
+export const NUM_TYPES = 31;
 
 // Movement kinds
 export const K_NONE = 0;
@@ -112,6 +113,8 @@ def(GENERATOR, K_STATIC, { rigid: true, conductive: false });
 def(DRYPLANT, K_STATIC, { flam: 0.3, burn: 25, dissolve: 0.1 });
 // Light enough to float on water (2) but not on oil (1).
 def(LEAF, K_POWDER, { density: 1.5, flam: 0.25, dissolve: 0.15 });
+// Floats on water like a leaf; soft, so acid dissolves it quickly.
+def(SNOW, K_POWDER, { density: 1.5, dissolve: 0.06 });
 
 // ---------- Palette ----------
 export const SHADES = 32;
@@ -141,6 +144,7 @@ const BASE: Record<number, [string, number]> = {
   [STONE]: ['#6f6a66', 0.18],
   [GLASS]: ['#8fd3e4', 0.08],
   [ICE]: ['#bfeeff', 0.08],
+  [SNOW]: ['#eaf3fc', 0.05],
   [WATER]: ['#2b74f0', 0.1],
   [OIL]: ['#5a4320', 0.15],
   [ACID]: ['#7dff3a', 0.15],
@@ -223,6 +227,7 @@ export const ELEMENT_GROUPS: { title: string; items: ElementInfo[] }[] = [
     title: 'Granular & Organic',
     items: [
       { id: SAND, name: 'Sand', color: '#e0bf78' },
+      { id: SNOW, name: 'Snow', color: '#eaf3fc' },
       { id: PLANT, name: 'Plant', color: '#36b84a' },
       { id: SEED, name: 'Seeds', color: '#c4975a' },
       { id: LEAF, name: 'Autumn Leaves', color: '#e06a1f' },

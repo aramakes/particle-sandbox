@@ -1,5 +1,5 @@
 import {
-  EMPTY, WALL, WOOD, METAL, STONE, GLASS, ICE, WATER, OIL, ACID, STEAM, SAND, PLANT, SEED, LEAF, FIRE,
+  EMPTY, WALL, WOOD, METAL, STONE, GLASS, ICE, WATER, OIL, ACID, STEAM, SAND, PLANT, SEED, LEAF, SNOW, FIRE,
   C4, SPARK, LAVA, SMOKE, ASH, RUBBLE, SHARD, BUILDING, WINDOW, ROAD, WIRE, GENERATOR, DRYPLANT,
   KIND, K_STATIC, K_POWDER, K_LIQUID, K_GAS, K_ENERGY,
   DENSITY, RIGID, FLAMMABLE, BURN_TIME, DISSOLVE, CONDUCTIVE, FLOATS, FRAGILE,
@@ -59,6 +59,7 @@ export class World {
 
   // environment
   rain = false;
+  snow = false;
   windOn = false;
   windStrength = 0.6;
   heatwave = false;
@@ -251,6 +252,10 @@ export class World {
       this.updateLeaf(x, y, i);
       return;
     }
+    if (t === SNOW) {
+      this.updateSnow(x, y, i);
+      return;
+    }
     if (t === SEED && this.trySprout(x, y, i)) return;
     if (this.windPush(x, y, i, t, t === ASH ? 0.6 : t === SEED ? 0.3 : 0.1)) return;
     if (t === ASH && rnd() < 0.5) return;
@@ -313,6 +318,58 @@ export class World {
     if (rnd() > 0.15) return;
     const dx = rnd() < 0.5 ? -1 : 1;
     if (x + dx >= 0 && x + dx < this.w && this.canEnter(LEAF, b + dx)) this.swap(i, b + dx);
+  }
+
+  /** Snow drifts down slowly, swaying side to side, and melts near heat. */
+  private updateSnow(x: number, y: number, i: number) {
+    const { w, h, type } = this;
+    // Contact with fire, lava or sparks melts it quickly; a heatwave melts it slowly.
+    for (let d = 0; d < 8; d++) {
+      const nx = x + DX8[d];
+      const ny = y + DY8[d];
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+      const tj = type[ny * w + nx];
+      if ((tj === FIRE || tj === LAVA || tj === SPARK) && rnd() < 0.4) {
+        this.set(i, WATER);
+        return;
+      }
+    }
+    if (this.heatwave && rnd() < 0.01) {
+      this.set(i, WATER);
+      return;
+    }
+    if (this.windPush(x, y, i, SNOW, 0.9)) return;
+    if (y + 1 >= h) return;
+    const b = i + w;
+    const tb = type[b];
+    // Resting on something solid or floating on a liquid: stay put.
+    if (tb !== EMPTY && KIND[tb] !== K_GAS && tb !== FIRE) {
+      if (this.canEnter(SNOW, b) && rnd() < 0.2) this.swap(i, b);
+      else this.settleSnow(x, i, b);
+      return;
+    }
+    if (rnd() < 0.6) return; // airborne: fall at a fraction of normal speed
+    // Each flake sways on its own phase, taken from its (swap-preserved) shade.
+    const sway = Math.sin(this.frame * 0.05 + this.shade[i] * 0.1);
+    const dx = sway > 0.4 ? 1 : sway < -0.4 ? -1 : 0;
+    if (dx !== 0 && x + dx >= 0 && x + dx < w) {
+      if (rnd() < 0.3 && this.canEnter(SNOW, i + dx)) {
+        this.swap(i, i + dx); // glide sideways
+        return;
+      }
+      if (this.canEnter(SNOW, b + dx)) {
+        this.swap(i, b + dx);
+        return;
+      }
+    }
+    this.swap(i, b);
+  }
+
+  /** A landed flake occasionally slips off a ledge so piles stay loose. */
+  private settleSnow(x: number, i: number, b: number) {
+    if (rnd() > 0.1) return;
+    const dx = rnd() < 0.5 ? -1 : 1;
+    if (x + dx >= 0 && x + dx < this.w && this.canEnter(SNOW, b + dx)) this.swap(i, b + dx);
   }
 
   private trySprout(x: number, y: number, i: number) {
@@ -411,7 +468,7 @@ export class World {
             return true;
           }
           break;
-        case ICE: this.set(j, WATER); break;
+        case ICE: case SNOW: this.set(j, WATER); break;
         case C4: this.detonate(j); break;
         case OIL: case SEED: case LEAF: case PLANT: case DRYPLANT: this.ignite(j); break;
         case WOOD: case BUILDING: if (rnd() < 0.15) this.ignite(j); break;
@@ -1086,6 +1143,12 @@ export class World {
       for (let k = 0; k < n; k++) {
         const x = (rnd() * w) | 0;
         if (type[x] === EMPTY) this.set(x, WATER);
+      }
+    }
+    if (this.snow) {
+      for (let k = 0; k < 2; k++) {
+        const x = (rnd() * w) | 0;
+        if (type[x] === EMPTY) this.set(x, SNOW);
       }
     }
     if (this.quakeTimer > 0) {
