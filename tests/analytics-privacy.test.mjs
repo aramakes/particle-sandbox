@@ -21,12 +21,28 @@ test('public/llms.txt and README.md accurately disclose Cloudflare Web Analytics
     const content = read(relPath);
     assert.match(content, /Cloudflare Web Analytics/i, `${relPath} should name Cloudflare Web Analytics`);
     assert.match(content, /cookie-free/i, `${relPath} should note cookie-free operation`);
-    assert.match(content, /anonymous,\s*aggregate/i, `${relPath} should disclose anonymous aggregate metrics`);
-    assert.match(content, /no cross-site tracking/i, `${relPath} should distinguish cross-site tracking`);
-    assert.match(content, /no personal data/i, `${relPath} should note no personal data is collected`);
-    // Guard against bare "no tracking" claims (must stay qualified as "no cross-site tracking").
+    assert.match(
+      content,
+      /aggregate traffic and performance metrics/i,
+      `${relPath} should disclose aggregate metrics`,
+    );
+    assert.match(
+      content,
+      /does not store personal information/i,
+      `${relPath} should state the game itself does not store personal information`,
+    );
     assert.doesNotMatch(
-      content.replace(/no cross-site tracking/gi, ''),
+      content,
+      /no personal data collected/i,
+      `${relPath} must not claim "no personal data collected" alongside analytics`,
+    );
+    assert.doesNotMatch(
+      content,
+      /no cross-site tracking/i,
+      `${relPath} must not use absolute "no cross-site tracking" phrasing alongside analytics`,
+    );
+    assert.doesNotMatch(
+      content,
       /\bno tracking\b/i,
       `${relPath} must not contain an unqualified "no tracking" claim`,
     );
