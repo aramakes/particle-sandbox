@@ -11,6 +11,8 @@
     "test:smoke": "tsx sim/smoke.ts"
   },
   "dependencies": {
+    "@fontsource/inter": "^6.0.1",
+    "@fontsource/jetbrains-mono": "^6.0.1",
     "next": "^15.1.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
